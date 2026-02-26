@@ -1,0 +1,1568 @@
+<!-- index.html  |  Athletic Ledger PWA v1 (Daily Ledger → Sessions → Activities) -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#0b2a4a" />
+  <title>Athletic Ledger</title>
+
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+
+  <style>
+    :root{
+      --bg0:#071a2f;
+      --bg1:#0b2442;
+      --card: rgba(255,255,255,0.06);
+      --card2: rgba(255,255,255,0.09);
+      --text:#eaf2ff;
+      --muted: rgba(234,242,255,0.72);
+      --line: rgba(234,242,255,0.14);
+      --accent:#5ab1ff;
+      --accent2:#88d7ff;
+      --good:#6ee7b7;
+      --warn:#fbbf24;
+      --bad:#fb7185;
+
+      --radius: 16px;
+      --radius2: 12px;
+      --shadow: 0 20px 60px rgba(0,0,0,0.35);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: var(--sans);
+      color: var(--text);
+      background:
+        radial-gradient(1200px 800px at 20% -10%, rgba(90,177,255,0.22), transparent 60%),
+        radial-gradient(900px 600px at 80% 10%, rgba(136,215,255,0.14), transparent 55%),
+        linear-gradient(160deg, var(--bg0), var(--bg1));
+    }
+
+    a{color:inherit}
+    button, input, select, textarea{font:inherit; color:inherit}
+    .app{
+      display:grid;
+      grid-template-columns: 320px 1fr;
+      min-height:100dvh;
+    }
+    @media (max-width: 980px){
+      .app{grid-template-columns:1fr}
+      .sidebar{position:sticky; top:0; z-index:5}
+    }
+
+    /* Sidebar */
+    .sidebar{
+      border-right: 1px solid var(--line);
+      background: rgba(0,0,0,0.12);
+      backdrop-filter: blur(10px);
+      padding: 16px;
+    }
+    .brand{
+      display:flex; align-items:center; justify-content:space-between;
+      gap: 12px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255,255,255,0.05);
+      box-shadow: var(--shadow);
+    }
+    .brand h1{
+      margin:0;
+      font-size: 16px;
+      letter-spacing: 0.4px;
+    }
+    .pill{
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.06);
+      color: var(--muted);
+      white-space:nowrap;
+    }
+
+    .side-actions{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:10px;
+      margin-top: 14px;
+    }
+    .btn{
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.06);
+      border-radius: 14px;
+      padding: 10px 12px;
+      cursor:pointer;
+      transition: transform .06s ease, background .2s ease, border-color .2s ease;
+      user-select:none;
+    }
+    .btn:hover{background: rgba(255,255,255,0.09); border-color: rgba(90,177,255,0.35)}
+    .btn:active{transform: translateY(1px)}
+    .btn.primary{
+      border-color: rgba(90,177,255,0.45);
+      background: linear-gradient(180deg, rgba(90,177,255,0.20), rgba(90,177,255,0.08));
+    }
+    .btn.ghost{
+      background: transparent;
+    }
+    .btn.small{padding:8px 10px; border-radius: 12px; font-size: 13px}
+    .btn.row{
+      width:100%;
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+    }
+    .btn .sub{color: var(--muted); font-size: 12px}
+
+    .daylist{
+      margin-top: 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow:hidden;
+      background: rgba(255,255,255,0.04);
+    }
+    .daylist-header{
+      display:flex; align-items:center; justify-content:space-between;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+    .daylist-items{
+      max-height: calc(100dvh - 260px);
+      overflow:auto;
+    }
+    .dayitem{
+      width:100%;
+      text-align:left;
+      border:0;
+      border-bottom: 1px solid rgba(234,242,255,0.08);
+      background: transparent;
+      padding: 12px 12px;
+      cursor:pointer;
+      display:grid;
+      grid-template-columns: 1fr auto;
+      gap: 6px 10px;
+      align-items:center;
+    }
+    .dayitem:hover{background: rgba(255,255,255,0.06)}
+    .dayitem.active{
+      background: rgba(90,177,255,0.10);
+      border-left: 3px solid var(--accent);
+      padding-left: 9px;
+    }
+    .dayitem .date{
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+    .dayitem .meta{
+      grid-column: 1 / -1;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    /* Main */
+    .main{
+      padding: 18px 18px 28px;
+    }
+    .topbar{
+      display:flex; align-items:flex-start; justify-content:space-between; gap: 12px;
+      margin-bottom: 14px;
+    }
+    .titleblock h2{
+      margin: 0 0 6px;
+      font-size: 22px;
+      letter-spacing: 0.2px;
+    }
+    .titleblock .subtitle{
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 980px){
+      .grid{grid-template-columns: 1fr}
+    }
+
+    .card{
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255,255,255,0.05);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .card .hd{
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      display:flex; align-items:center; justify-content:space-between; gap: 10px;
+      background: rgba(0,0,0,0.10);
+    }
+    .card .hd .k{
+      display:flex; flex-direction:column; gap:4px;
+    }
+    .card .hd .k .t{
+      font-size: 14px; letter-spacing: 0.2px;
+    }
+    .card .hd .k .s{
+      font-size: 12px; color: var(--muted);
+      font-family: var(--mono);
+    }
+    .card .bd{
+      padding: 14px;
+    }
+
+    .totals{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .stat{
+      border: 1px solid rgba(234,242,255,0.14);
+      border-radius: var(--radius2);
+      padding: 10px 12px;
+      background: rgba(255,255,255,0.04);
+    }
+    .stat .label{color: var(--muted); font-size: 12px}
+    .stat .value{
+      margin-top: 6px;
+      font-family: var(--mono);
+      font-size: 18px;
+      letter-spacing: 0.2px;
+    }
+
+    .session{
+      border: 1px solid rgba(234,242,255,0.14);
+      border-radius: var(--radius);
+      background: rgba(255,255,255,0.04);
+      overflow:hidden;
+      margin-bottom: 12px;
+    }
+    .session .shd{
+      padding: 10px 12px;
+      display:flex; align-items:center; justify-content:space-between; gap: 10px;
+      border-bottom: 1px solid rgba(234,242,255,0.12);
+      background: rgba(0,0,0,0.08);
+    }
+    .session .shd .left{
+      display:flex; flex-direction:column; gap: 3px;
+      min-width: 0;
+    }
+    .session .shd .left .line1{
+      display:flex; align-items:center; gap:10px;
+      font-family: var(--mono);
+      font-size: 13px;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .session .shd .left .line2{
+      color: var(--muted);
+      font-size: 12px;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .session .sbd{padding: 12px}
+    .items{
+      display:flex; flex-direction:column; gap:8px;
+    }
+    .item{
+      border: 1px solid rgba(234,242,255,0.12);
+      border-radius: var(--radius2);
+      padding: 10px 10px;
+      background: rgba(255,255,255,0.03);
+      display:grid;
+      grid-template-columns: 1fr auto;
+      gap: 6px 10px;
+      align-items:center;
+    }
+    .item .name{
+      font-size: 14px;
+      letter-spacing: 0.2px;
+    }
+    .item .meta{
+      grid-column: 1 / -1;
+      color: var(--muted);
+      font-size: 12px;
+      font-family: var(--mono);
+    }
+    .item .tools{
+      display:flex; gap: 8px;
+    }
+
+    .fieldrow{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 520px){
+      .fieldrow{grid-template-columns: 1fr}
+    }
+    label{
+      display:block;
+      font-size: 12px;
+      color: var(--muted);
+      margin: 10px 0 6px;
+    }
+    input, select, textarea{
+      width:100%;
+      border: 1px solid rgba(234,242,255,0.16);
+      background: rgba(0,0,0,0.18);
+      border-radius: 12px;
+      padding: 10px 10px;
+      outline:none;
+    }
+    textarea{min-height: 120px; resize: vertical}
+
+    .hr{height:1px; background: var(--line); margin: 12px 0}
+
+    /* Modal */
+    .modal-backdrop{
+      position:fixed; inset:0;
+      background: rgba(0,0,0,0.55);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal{
+      width:min(860px, 100%);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(7,26,47,0.92);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      backdrop-filter: blur(10px);
+    }
+    .modal .mhd{
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      background: rgba(0,0,0,0.18);
+    }
+    .modal .mhd .ttl{font-size: 14px}
+    .modal .mbd{padding: 14px}
+    .modal .mft{
+      padding: 12px 14px;
+      border-top: 1px solid var(--line);
+      display:flex; justify-content:flex-end; gap:10px;
+      background: rgba(0,0,0,0.18);
+    }
+
+    .hint{color: var(--muted); font-size: 12px; line-height: 1.4}
+    .toast{
+      position:fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.65);
+      border: 1px solid rgba(234,242,255,0.18);
+      border-radius: 999px;
+      padding: 10px 14px;
+      display:none;
+      gap: 10px;
+      align-items:center;
+      font-size: 13px;
+      z-index: 60;
+      backdrop-filter: blur(8px);
+    }
+    .toast code{font-family: var(--mono); color: var(--accent2)}
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div>
+          <h1>Athletic Ledger</h1>
+          <div class="pill" id="pillStatus">Offline-ready • Local</div>
+        </div>
+        <div class="pill" id="pillVersion">v1</div>
+      </div>
+
+      <div class="side-actions">
+        <button class="btn primary" id="btnToday">Today</button>
+        <button class="btn" id="btnNewDay">New Day</button>
+        <button class="btn" id="btnImport">Import</button>
+        <button class="btn" id="btnExport">Export</button>
+      </div>
+
+      <div class="daylist">
+        <div class="daylist-header">
+          <span>Days</span>
+          <span class="pill" id="dayCount">0</span>
+        </div>
+        <div class="daylist-items" id="dayList"></div>
+      </div>
+
+      <div class="hr"></div>
+      <div class="hint">
+        <b>Fast use:</b> Tap <span class="pill">Today</span> → <span class="pill">Add Session</span> →
+        <span class="pill">Add Activity</span> or <span class="pill">Import</span> a transcript.
+        <div style="height:8px"></div>
+        Data stays on-device (localStorage). Export JSON periodically as backup.
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div class="titleblock">
+          <h2 id="mainTitle">Today</h2>
+          <div class="subtitle" id="mainSubtitle">Daily ledger → sessions → activities</div>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end">
+          <button class="btn primary small" id="btnAddSession">+ Add Session</button>
+          <button class="btn small" id="btnDayNotes">Day Notes</button>
+        </div>
+      </div>
+
+      <div class="grid">
+        <section class="card">
+          <div class="hd">
+            <div class="k">
+              <div class="t">Day Totals</div>
+              <div class="s" id="totalsSub">Auto-calculated</div>
+            </div>
+            <button class="btn small" id="btnRecalc">Recalc</button>
+          </div>
+          <div class="bd">
+            <div class="totals" id="totalsGrid"></div>
+            <div class="hr"></div>
+            <div class="hint" id="dayNotesPreview">No day notes yet.</div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="hd">
+            <div class="k">
+              <div class="t">Sessions</div>
+              <div class="s" id="sessionsSub">0 sessions</div>
+            </div>
+            <button class="btn small" id="btnCollapseAll">Collapse</button>
+          </div>
+          <div class="bd" id="sessionsWrap">
+            <div class="hint">No sessions yet. Add a session or import a transcript.</div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODALS -->
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal" id="modal">
+      <div class="mhd">
+        <div class="ttl" id="modalTitle">Modal</div>
+        <button class="btn small ghost" id="modalClose">✕</button>
+      </div>
+      <div class="mbd" id="modalBody"></div>
+      <div class="mft" id="modalFooter"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"><span id="toastMsg"></span> <code id="toastCode"></code></div>
+
+<script>
+(() => {
+  // -----------------------
+  // Storage + Data Model
+  // -----------------------
+  const STORE_KEY = "athletic_ledger_v1";
+  const uid = () => Math.random().toString(16).slice(2) + Date.now().toString(16);
+
+  /** @typedef {{
+   *  id: string,
+   *  name: string,
+   *  category: string,
+   *  pattern: string,
+   *  sets: number|null,
+   *  reps: number|null,
+   *  loadValue: number|null,
+   *  loadUnit: string,
+   *  durationSec: number|null,
+   *  distanceM: number|null,
+   *  stroke: string,
+   *  notes: string
+   * }} Activity
+   */
+
+  /** @typedef {{
+   *  id: string,
+   *  time: string,
+   *  location: string,
+   *  type: string,
+   *  notes: string,
+   *  activities: Activity[],
+   *  collapsed?: boolean
+   * }} Session
+   */
+
+  /** @typedef {{
+   *  date: string, // YYYY-MM-DD
+   *  dayNotes: string,
+   *  sessions: Session[]
+   * }} Day
+   */
+
+  /** @type {{ days: Record<string, Day>, selectedDate: string }} */
+  let state = loadState();
+
+  function todayISO(){
+    // User timezone is America/New_York; browser local should match. Still: keep simple.
+    const d = new Date();
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth()+1).padStart(2,'0');
+    const dd = String(d.getDate()).padStart(2,'0');
+    return `${yyyy}-${mm}-${dd}`;
+  }
+
+  function loadState(){
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw){
+      try{
+        const parsed = JSON.parse(raw);
+        if (!parsed.days) throw new Error("invalid");
+        return parsed;
+      }catch(e){
+        // fall through to default
+      }
+    }
+    const t = todayISO();
+    const base = { days: {}, selectedDate: t };
+    base.days[t] = { date: t, dayNotes: "", sessions: [] };
+    return base;
+  }
+
+  function saveState(){
+    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+  }
+
+  function ensureDay(date){
+    if (!state.days[date]){
+      state.days[date] = { date, dayNotes: "", sessions: [] };
+    }
+    return state.days[date];
+  }
+
+  function selectDay(date){
+    ensureDay(date);
+    state.selectedDate = date;
+    saveState();
+    render();
+  }
+
+  // -----------------------
+  // Utilities
+  // -----------------------
+  function fmtPrettyDate(iso){
+    const [y,m,d] = iso.split("-").map(Number);
+    const dt = new Date(y, m-1, d);
+    return dt.toLocaleDateString(undefined, { weekday:"long", year:"numeric", month:"long", day:"numeric" });
+  }
+
+  function toMinSec(sec){
+    if (sec == null) return "";
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return m ? `${m}:${String(s).padStart(2,'0')}` : `0:${String(s).padStart(2,'0')}`;
+  }
+
+  function safeNum(x){
+    if (x === "" || x == null) return null;
+    const n = Number(x);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function toast(msg, code=""){
+    const el = document.getElementById("toast");
+    document.getElementById("toastMsg").textContent = msg;
+    document.getElementById("toastCode").textContent = code;
+    el.style.display = "flex";
+    setTimeout(() => el.style.display = "none", 2200);
+  }
+
+  function download(filename, text, mime="application/json"){
+    const blob = new Blob([text], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(url);
+      a.remove();
+    }, 0);
+  }
+
+  // -----------------------
+  // Totals (Day Summary)
+  // -----------------------
+  function calcDayTotals(day){
+    let repsTotal = 0;
+    let setsTotal = 0;
+    let durationSecTotal = 0;
+    let distanceMTotal = 0;
+    let weightedLoadReps = 0; // sum(loadValue * reps) where both exist (simple proxy)
+    let strengthItems = 0;
+    let cardioItems = 0;
+    let mobilityItems = 0;
+    let sessionsCount = day.sessions.length;
+    let activitiesCount = 0;
+
+    for (const s of day.sessions){
+      for (const a of s.activities){
+        activitiesCount++;
+        if (a.reps != null) repsTotal += a.reps;
+        if (a.sets != null) setsTotal += a.sets;
+        if (a.durationSec != null) durationSecTotal += a.durationSec;
+        if (a.distanceM != null) distanceMTotal += a.distanceM;
+        if (a.loadValue != null && a.reps != null) weightedLoadReps += a.loadValue * a.reps;
+
+        const cat = (a.category || "").toLowerCase();
+        if (cat.includes("cardio") || cat.includes("engine") || cat.includes("swim") || cat.includes("run")) cardioItems++;
+        else if (cat.includes("mobility") || cat.includes("stretch") || cat.includes("recovery")) mobilityItems++;
+        else strengthItems++;
+      }
+    }
+
+    return {
+      sessionsCount,
+      activitiesCount,
+      repsTotal,
+      setsTotal,
+      durationSecTotal,
+      distanceMTotal,
+      weightedLoadReps,
+      strengthItems,
+      cardioItems,
+      mobilityItems
+    };
+  }
+
+  // -----------------------
+  // Transcript Import (Heuristic)
+  // -----------------------
+  /**
+   * Attempts to parse a natural transcript into a session + activities.
+   * Works best for your style:
+   * "1318, Thursday, February 26th, 2026. Eastway Rec Center. 13 minutes, jumping rope. ... 800 meters, swimming. Between breaststroke..."
+   */
+  function parseTranscript(text){
+    const clean = text
+      .replace(/\u00a0/g, " ")
+      .replace(/[“”]/g, '"')
+      .replace(/[’]/g, "'")
+      .trim();
+
+    // Split by periods, keep phrases
+    const parts = clean.split(".").map(p => p.trim()).filter(Boolean);
+
+    // Time: first token like 844 or 13:18 or 1318
+    let time = "";
+    if (parts[0]){
+      const m = parts[0].match(/\b(\d{1,2}:\d{2}|\d{3,4})\b/);
+      if (m) time = m[1].includes(":") ? m[1] : normalizeTimeHHMM(m[1]);
+    }
+
+    // Date: attempt to find YYYY-MM-DD from text (or fallback to selected day)
+    let date = state.selectedDate || todayISO();
+    const dateGuess = guessDateFromText(clean);
+    if (dateGuess) date = dateGuess;
+
+    // Location: any part that looks like a place (contains Center/Gym/Pool/etc) OR second sentence
+    let location = "";
+    for (let i=0;i<Math.min(parts.length, 4);i++){
+      const p = parts[i];
+      if (/rec|center|gym|pool|track|park|studio/i.test(p) && !/minutes|meters|reps|pushups|plank/i.test(p)){
+        location = p.replace(/,$/,"");
+        break;
+      }
+    }
+    if (!location && parts[1] && !/minutes|meters|reps/i.test(parts[1])) location = parts[1];
+
+    // Session type: infer from keywords
+    const lower = clean.toLowerCase();
+    let type = "Mixed";
+    if (lower.includes("swim") || lower.includes("meters")) type = "Hybrid + Swim";
+    if (lower.includes("pushup") || lower.includes("dumbbell") || lower.includes("squat") || lower.includes("press")) type = "Strength";
+    if (lower.includes("jumping rope") || lower.includes("jump rope")) type = (type === "Strength") ? "Strength + Cardio" : "Cardio + Mobility";
+    if (lower.includes("stretch") || lower.includes("bosu")) type = (type.includes("Cardio") ? type : "Mobility + Stability");
+
+    /** @type {Activity[]} */
+    const activities = [];
+
+    // Each remaining part might hold a datapoint like "13 minutes, jumping rope"
+    for (const p of parts){
+      const parsed = parseActivityPhrase(p);
+      if (parsed) activities.push(parsed);
+    }
+
+    // Remove obvious date/time/location lines that became activities incorrectly
+    const filtered = activities.filter(a => {
+      const nm = (a.name||"").toLowerCase();
+      if (!nm) return false;
+      if (nm.includes("thursday") || nm.includes("february") || nm.includes("2026")) return false;
+      if (nm === location.toLowerCase()) return false;
+      return true;
+    });
+
+    return {
+      date,
+      session: {
+        id: uid(),
+        time: time || "",
+        location: location || "",
+        type,
+        notes: "",
+        activities: filtered
+      }
+    };
+  }
+
+  function normalizeTimeHHMM(token){
+    // 844 -> 08:44, 1318 -> 13:18
+    const t = token.replace(/\D/g,"");
+    if (t.length === 3){
+      return `0${t[0]}:${t.slice(1)}`;
+    }
+    if (t.length === 4){
+      return `${t.slice(0,2)}:${t.slice(2)}`;
+    }
+    return token;
+  }
+
+  function guessDateFromText(text){
+    // Try to match "February 26th, 2026" etc.
+    const m = text.match(/\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2})(?:st|nd|rd|th)?[,]?\s+(20\d{2})\b/i);
+    if (!m) return null;
+    const monthName = m[1].toLowerCase();
+    const day = Number(m[2]);
+    const year = Number(m[3]);
+    const months = {
+      january:1,february:2,march:3,april:4,may:5,june:6,july:7,august:8,september:9,october:10,november:11,december:12
+    };
+    const mm = String(months[monthName]).padStart(2,"0");
+    const dd = String(day).padStart(2,"0");
+    return `${year}-${mm}-${dd}`;
+  }
+
+  function parseActivityPhrase(phrase){
+    const p = phrase.replace(/^\W+|\W+$/g,"").trim();
+    if (!p) return null;
+
+    // Duration patterns: "13 minutes, jumping rope" / "2 minute plank" / "30 seconds per side"
+    // Distance patterns: "800 meters, swimming"
+    // Reps patterns: "62 pushups" / "50 squats, 15 pounds per arm"
+    const lower = p.toLowerCase();
+
+    // Distance (meters)
+    const distM = p.match(/\b(\d+(?:\.\d+)?)\s*(m|meter|meters)\b/i);
+    if (distM){
+      const distanceM = Math.round(Number(distM[1]) * (distM[2].toLowerCase().startsWith("m") ? 1 : 1));
+      let name = "Distance";
+      if (lower.includes("swim")) name = "Swimming";
+      // Maybe phrase contains the activity name after comma
+      const afterComma = p.split(",").slice(1).join(",").trim();
+      if (afterComma) name = titleCase(afterComma);
+      return {
+        id: uid(),
+        name,
+        category: lower.includes("swim") ? "Cardio Engine" : "Cardio",
+        pattern: lower.includes("swim") ? "Engine" : "",
+        sets: null, reps: null,
+        loadValue: null, loadUnit: "",
+        durationSec: null,
+        distanceM,
+        stroke: inferStroke(lower),
+        notes: inferSwimNotes(p)
+      };
+    }
+
+    // Duration (minutes/seconds)
+    const durMin = p.match(/\b(\d+(?:\.\d+)?)\s*(min|mins|minute|minutes)\b/i);
+    const durSec = p.match(/\b(\d+(?:\.\d+)?)\s*(sec|secs|second|seconds)\b/i);
+    if (durMin || durSec){
+      const seconds = durMin ? Math.round(Number(durMin[1]) * 60) : Math.round(Number(durSec[1]));
+      // Name guess: after comma, or trailing words
+      let name = p;
+      const pieces = p.split(",");
+      if (pieces.length > 1){
+        name = pieces.slice(1).join(",").trim();
+      } else {
+        // remove the duration bit
+        name = p
+          .replace(/\b\d+(?:\.\d+)?\s*(min|mins|minute|minutes|sec|secs|second|seconds)\b/i,"")
+          .trim();
+      }
+      name = titleCase(name || "Timed Work");
+      const cat = lower.includes("stretch") ? "Mobility" :
+                  lower.includes("bosu") ? "Mobility + Stability" :
+                  (lower.includes("plank") || lower.includes("core")) ? "Core" :
+                  (lower.includes("jump") ? "Cardio Engine" : "Cardio");
+      const pattern = lower.includes("plank") ? "Core Stabilization" :
+                      lower.includes("bosu") ? "Stabilization" :
+                      lower.includes("stretch") ? "Mobility" :
+                      lower.includes("jump") ? "Elastic" : "";
+      return {
+        id: uid(),
+        name,
+        category: cat,
+        pattern,
+        sets: null, reps: null,
+        loadValue: null, loadUnit: "",
+        durationSec: seconds,
+        distanceM: null,
+        stroke: "",
+        notes: ""
+      };
+    }
+
+    // Reps + optional load
+    const repMatch = p.match(/\b(\d+)\b/);
+    if (repMatch){
+      const reps = Number(repMatch[1]);
+      // name = phrase without the first number and load bits
+      let name = p.replace(repMatch[0], "").trim();
+      name = name.replace(/[,;]\s*\d+.*$/,"").trim(); // strip extra trailing load clause sometimes
+      if (!name) name = "Reps";
+      // load patterns: "15 pounds per arm" or "15 lb per arm" or "12 medicine ball"
+      let loadValue = null;
+      let loadUnit = "";
+      const load = p.match(/\b(\d+(?:\.\d+)?)\s*(lb|lbs|pound|pounds)\b/i);
+      if (load){
+        loadValue = Number(load[1]);
+        loadUnit = "lb";
+      }
+      const isBW = /\bbw\b|bodyweight/i.test(lower);
+      if (isBW){ loadValue = null; loadUnit = ""; }
+
+      const cat = inferCategoryFromName(name);
+      const pattern = inferPatternFromName(name);
+      return {
+        id: uid(),
+        name: titleCase(name),
+        category: cat,
+        pattern,
+        sets: 1,
+        reps,
+        loadValue,
+        loadUnit,
+        durationSec: null,
+        distanceM: null,
+        stroke: "",
+        notes: inferNotesFromPhrase(p)
+      };
+    }
+
+    // No numeric info → ignore (usually date/location lines)
+    return null;
+  }
+
+  function inferStroke(lower){
+    const strokes = [];
+    if (lower.includes("breast")) strokes.push("Breaststroke");
+    if (lower.includes("back")) strokes.push("Backstroke");
+    if (lower.includes("free")) strokes.push("Freestyle");
+    if (lower.includes("fly") || lower.includes("butter")) strokes.push("Butterfly");
+    return strokes.join(", ");
+  }
+
+  function inferSwimNotes(phrase){
+    // capture "Between breaststroke, backstroke, and freestyle" style
+    const m = phrase.match(/between\s+(.+)$/i);
+    return m ? m[1].trim() : "";
+  }
+
+  function inferNotesFromPhrase(p){
+    let notes = "";
+    if (/per\s*arm/i.test(p)) notes = "Per arm";
+    if (/medicine\s*ball/i.test(p)) notes = (notes ? notes + " • " : "") + "Medicine ball";
+    return notes;
+  }
+
+  function inferCategoryFromName(name){
+    const n = name.toLowerCase();
+    if (n.includes("plank") || n.includes("bicycle") || n.includes("twist") || n.includes("core")) return "Core";
+    if (n.includes("stretch")) return "Mobility";
+    if (n.includes("jump rope") || n.includes("jumping rope")) return "Cardio Engine";
+    if (n.includes("swim")) return "Cardio Engine";
+    if (n.includes("squat") || n.includes("calf") || n.includes("leg") || n.includes("hip")) return "Lower";
+    if (n.includes("press") || n.includes("pushup")) return "Upper Push";
+    if (n.includes("curl")) return "Upper Pull";
+    return "Strength";
+  }
+
+  function inferPatternFromName(name){
+    const n = name.toLowerCase();
+    if (n.includes("pushup") || n.includes("press")) return "Push";
+    if (n.includes("curl") || n.includes("row")) return "Pull";
+    if (n.includes("squat")) return "Squat";
+    if (n.includes("hip thrust") || n.includes("deadlift")) return "Hinge";
+    if (n.includes("twist")) return "Rotate";
+    if (n.includes("plank")) return "Core Stabilization";
+    if (n.includes("jump")) return "Elastic";
+    if (n.includes("swim")) return "Engine";
+    return "";
+  }
+
+  function titleCase(s){
+    return s.split(" ").filter(Boolean).map(w => w.length ? w[0].toUpperCase() + w.slice(1) : w).join(" ");
+  }
+
+  // -----------------------
+  // UI Rendering
+  // -----------------------
+  const $ = (id) => document.getElementById(id);
+
+  function render(){
+    const date = state.selectedDate || todayISO();
+    const day = ensureDay(date);
+
+    // Sidebar days
+    const dayKeys = Object.keys(state.days).sort((a,b) => b.localeCompare(a));
+    $("dayCount").textContent = String(dayKeys.length);
+
+    const list = $("dayList");
+    list.innerHTML = "";
+    for (const d of dayKeys){
+      const dd = state.days[d];
+      const totals = calcDayTotals(dd);
+      const btn = document.createElement("button");
+      btn.className = "dayitem" + (d === date ? " active" : "");
+      btn.innerHTML = `
+        <div class="date">${d}</div>
+        <div class="pill">${totals.sessionsCount} s • ${totals.activitiesCount} a</div>
+        <div class="meta">${fmtPrettyDate(d)}</div>
+      `;
+      btn.onclick = () => selectDay(d);
+      list.appendChild(btn);
+    }
+
+    // Main title
+    $("mainTitle").textContent = (date === todayISO()) ? "Today" : fmtPrettyDate(date);
+    $("mainSubtitle").textContent = `Ledger date: ${date}`;
+
+    // Totals card
+    const totals = calcDayTotals(day);
+    $("totalsSub").textContent = `${totals.sessionsCount} sessions • ${totals.activitiesCount} activities`;
+    $("sessionsSub").textContent = `${totals.sessionsCount} sessions`;
+
+    const tg = $("totalsGrid");
+    tg.innerHTML = "";
+    const stats = [
+      ["Sessions", totals.sessionsCount],
+      ["Activities", totals.activitiesCount],
+      ["Reps (total)", totals.repsTotal],
+      ["Sets (total)", totals.setsTotal],
+      ["Time (total)", toMinSec(totals.durationSecTotal)],
+      ["Distance (total)", totals.distanceMTotal ? `${totals.distanceMTotal} m` : "0 m"],
+      ["Strength items", totals.strengthItems],
+      ["Cardio items", totals.cardioItems],
+    ];
+    for (const [label,value] of stats){
+      const div = document.createElement("div");
+      div.className = "stat";
+      div.innerHTML = `<div class="label">${label}</div><div class="value">${value}</div>`;
+      tg.appendChild(div);
+    }
+
+    // Day notes preview
+    $("dayNotesPreview").textContent = day.dayNotes?.trim() ? day.dayNotes.trim() : "No day notes yet.";
+
+    // Sessions
+    const wrap = $("sessionsWrap");
+    wrap.innerHTML = "";
+    if (!day.sessions.length){
+      wrap.innerHTML = `<div class="hint">No sessions yet. Add a session or import a transcript.</div>`;
+      return;
+    }
+
+    day.sessions.forEach((s, idx) => {
+      const sec = document.createElement("div");
+      sec.className = "session";
+      const collapsed = !!s.collapsed;
+
+      sec.innerHTML = `
+        <div class="shd">
+          <div class="left">
+            <div class="line1">
+              <span class="pill">${s.time || "--:--"}</span>
+              <span style="overflow:hidden;text-overflow:ellipsis">${escapeHtml(s.type || "Session")}</span>
+            </div>
+            <div class="line2">${escapeHtml(s.location || "")}${s.location && s.notes ? " • " : ""}${escapeHtml(s.notes || "")}</div>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center">
+            <button class="btn small" data-act="toggle">${collapsed ? "Expand" : "Collapse"}</button>
+            <button class="btn small" data-act="add">+ Activity</button>
+            <button class="btn small" data-act="edit">Edit</button>
+            <button class="btn small" data-act="del">Del</button>
+          </div>
+        </div>
+        <div class="sbd" style="display:${collapsed ? "none" : "block"}">
+          <div class="items"></div>
+          <div class="hr"></div>
+          <div class="hint">${s.activities.length ? "Tap an activity to edit. " : ""}Use categories/patterns for future analytics.</div>
+        </div>
+      `;
+
+      // Header button actions
+      const actions = sec.querySelectorAll("button[data-act]");
+      actions.forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          const act = btn.getAttribute("data-act");
+          if (act === "toggle"){
+            s.collapsed = !s.collapsed;
+            saveState(); render();
+          }
+          if (act === "add") openAddActivityModal(day.date, s.id);
+          if (act === "edit") openEditSessionModal(day.date, s.id);
+          if (act === "del") {
+            if (confirm("Delete this session?")) {
+              day.sessions = day.sessions.filter(x => x.id !== s.id);
+              saveState(); render();
+            }
+          }
+        });
+      });
+
+      // Activities
+      const itemsWrap = sec.querySelector(".items");
+      if (!s.activities.length){
+        itemsWrap.innerHTML = `<div class="hint">No activities yet.</div>`;
+      } else {
+        s.activities.forEach(a => {
+          const it = document.createElement("div");
+          it.className = "item";
+          const meta = formatActivityMeta(a);
+          it.innerHTML = `
+            <div class="name">${escapeHtml(a.name)}</div>
+            <div class="tools">
+              <button class="btn small" data-act="editAct">Edit</button>
+              <button class="btn small" data-act="delAct">Del</button>
+            </div>
+            <div class="meta">${escapeHtml(meta)}</div>
+          `;
+          it.querySelector('button[data-act="editAct"]').onclick = () => openEditActivityModal(day.date, s.id, a.id);
+          it.querySelector('button[data-act="delAct"]').onclick = () => {
+            if (confirm("Delete this activity?")){
+              s.activities = s.activities.filter(x => x.id !== a.id);
+              saveState(); render();
+            }
+          };
+          itemsWrap.appendChild(it);
+        });
+      }
+
+      wrap.appendChild(sec);
+    });
+  }
+
+  function escapeHtml(str){
+    return (str ?? "").toString()
+      .replaceAll("&","&amp;")
+      .replaceAll("<","&lt;")
+      .replaceAll(">","&gt;")
+      .replaceAll('"',"&quot;")
+      .replaceAll("'","&#039;");
+  }
+
+  function formatActivityMeta(a){
+    const bits = [];
+    if (a.category) bits.push(a.category);
+    if (a.pattern) bits.push(a.pattern);
+
+    const metrics = [];
+    if (a.sets != null) metrics.push(`${a.sets} set${a.sets === 1 ? "" : "s"}`);
+    if (a.reps != null) metrics.push(`${a.reps} reps`);
+    if (a.loadValue != null) metrics.push(`${a.loadValue}${a.loadUnit ? " " + a.loadUnit : ""}${/per arm/i.test(a.notes||"") ? " /arm" : ""}`);
+    if (a.durationSec != null) metrics.push(`${toMinSec(a.durationSec)} time`);
+    if (a.distanceM != null) metrics.push(`${a.distanceM} m`);
+    if (a.stroke) metrics.push(`Stroke: ${a.stroke}`);
+    if (a.notes && !/per arm/i.test(a.notes)) metrics.push(a.notes);
+
+    return `${bits.join(" • ")}${bits.length && metrics.length ? " | " : ""}${metrics.join(" • ")}`;
+  }
+
+  // -----------------------
+  // Modal Helpers
+  // -----------------------
+  const modalBackdrop = $("modalBackdrop");
+  const modalTitle = $("modalTitle");
+  const modalBody = $("modalBody");
+  const modalFooter = $("modalFooter");
+
+  function openModal(title, bodyHtml, footerButtons){
+    modalTitle.textContent = title;
+    modalBody.innerHTML = bodyHtml;
+    modalFooter.innerHTML = "";
+    for (const b of footerButtons){
+      const btn = document.createElement("button");
+      btn.className = "btn" + (b.primary ? " primary" : "");
+      btn.textContent = b.label;
+      btn.onclick = b.onClick;
+      modalFooter.appendChild(btn);
+    }
+    modalBackdrop.style.display = "flex";
+  }
+
+  function closeModal(){
+    modalBackdrop.style.display = "none";
+    modalBody.innerHTML = "";
+    modalFooter.innerHTML = "";
+  }
+
+  $("modalClose").onclick = closeModal;
+  modalBackdrop.addEventListener("click", (e) => { if (e.target === modalBackdrop) closeModal(); });
+
+  // -----------------------
+  // Session / Activity CRUD
+  // -----------------------
+  function openAddSessionModal(date){
+    const day = ensureDay(date);
+    openModal("Add Session", `
+      <div class="fieldrow">
+        <div>
+          <label>Time (HH:MM)</label>
+          <input id="f_time" placeholder="08:44" />
+        </div>
+        <div>
+          <label>Session Type</label>
+          <input id="f_type" placeholder="Strength • Hybrid + Swim • Mobility..." />
+        </div>
+      </div>
+      <div class="fieldrow">
+        <div>
+          <label>Location</label>
+          <input id="f_loc" placeholder="Eastway Rec Center" />
+        </div>
+        <div>
+          <label>Notes</label>
+          <input id="f_notes" placeholder="Optional" />
+        </div>
+      </div>
+      <div class="hint" style="margin-top:10px">
+        Tip: add a session first, then add activities inside it — or use <b>Import</b> to auto-create a session from transcript text.
+      </div>
+    `, [
+      { label:"Cancel", onClick: closeModal },
+      { label:"Add Session", primary:true, onClick: () => {
+          const s = {
+            id: uid(),
+            time: $("f_time").value.trim(),
+            location: $("f_loc").value.trim(),
+            type: $("f_type").value.trim() || "Session",
+            notes: $("f_notes").value.trim(),
+            activities: []
+          };
+          day.sessions.push(s);
+          saveState(); closeModal(); render();
+          toast("Session added", s.time || "");
+        }
+      }
+    ]);
+  }
+
+  function openEditSessionModal(date, sessionId){
+    const day = ensureDay(date);
+    const s = day.sessions.find(x => x.id === sessionId);
+    if (!s) return;
+
+    openModal("Edit Session", `
+      <div class="fieldrow">
+        <div>
+          <label>Time (HH:MM)</label>
+          <input id="f_time" value="${escapeHtml(s.time || "")}" />
+        </div>
+        <div>
+          <label>Session Type</label>
+          <input id="f_type" value="${escapeHtml(s.type || "")}" />
+        </div>
+      </div>
+      <div class="fieldrow">
+        <div>
+          <label>Location</label>
+          <input id="f_loc" value="${escapeHtml(s.location || "")}" />
+        </div>
+        <div>
+          <label>Notes</label>
+          <input id="f_notes" value="${escapeHtml(s.notes || "")}" />
+        </div>
+      </div>
+    `, [
+      { label:"Cancel", onClick: closeModal },
+      { label:"Save", primary:true, onClick: () => {
+          s.time = $("f_time").value.trim();
+          s.type = $("f_type").value.trim();
+          s.location = $("f_loc").value.trim();
+          s.notes = $("f_notes").value.trim();
+          saveState(); closeModal(); render();
+          toast("Session saved", s.time || "");
+        }
+      }
+    ]);
+  }
+
+  function openAddActivityModal(date, sessionId){
+    const day = ensureDay(date);
+    const s = day.sessions.find(x => x.id === sessionId);
+    if (!s) return;
+
+    const defaults = {
+      name:"", category:"Strength", pattern:"",
+      sets:1, reps:null, loadValue:null, loadUnit:"lb",
+      durationSec:null, distanceM:null, stroke:"", notes:""
+    };
+
+    openActivityModal("Add Activity", defaults, (a) => {
+      s.activities.push({ ...a, id: uid() });
+      saveState(); closeModal(); render();
+      toast("Activity added", a.name);
+    });
+  }
+
+  function openEditActivityModal(date, sessionId, activityId){
+    const day = ensureDay(date);
+    const s = day.sessions.find(x => x.id === sessionId);
+    if (!s) return;
+    const a = s.activities.find(x => x.id === activityId);
+    if (!a) return;
+
+    openActivityModal("Edit Activity", a, (updated) => {
+      Object.assign(a, updated);
+      saveState(); closeModal(); render();
+      toast("Activity saved", a.name);
+    }, true);
+  }
+
+  function openActivityModal(title, a, onSave, isEdit=false){
+    openModal(title, `
+      <div class="fieldrow">
+        <div>
+          <label>Name</label>
+          <input id="a_name" placeholder="Pushups" value="${escapeHtml(a.name || "")}" />
+        </div>
+        <div>
+          <label>Category</label>
+          <select id="a_cat">
+            ${["Strength","Upper Push","Upper Pull","Lower","Core","Cardio Engine","Mobility","Mobility + Stability","Recovery","Skill"]
+              .map(x => `<option ${x===a.category?"selected":""}>${x}</option>`).join("")}
+          </select>
+        </div>
+      </div>
+
+      <div class="fieldrow">
+        <div>
+          <label>Movement Pattern</label>
+          <select id="a_pat">
+            ${["","Push","Pull","Squat","Hinge","Lunge","Carry","Rotate","Anti-Rotate","Core Stabilization","Elastic","Engine","Mobility","Stabilization"]
+              .map(x => `<option ${x===a.pattern?"selected":""}>${x}</option>`).join("")}
+          </select>
+        </div>
+        <div>
+          <label>Notes</label>
+          <input id="a_notes" placeholder="Per arm • Medicine ball • Mixed stroke" value="${escapeHtml(a.notes || "")}" />
+        </div>
+      </div>
+
+      <div class="hr"></div>
+
+      <div class="fieldrow">
+        <div>
+          <label>Sets</label>
+          <input id="a_sets" type="number" min="0" step="1" value="${a.sets ?? ""}" placeholder="1" />
+        </div>
+        <div>
+          <label>Reps</label>
+          <input id="a_reps" type="number" min="0" step="1" value="${a.reps ?? ""}" placeholder="50" />
+        </div>
+      </div>
+
+      <div class="fieldrow">
+        <div>
+          <label>Load Value</label>
+          <input id="a_loadv" type="number" min="0" step="0.5" value="${a.loadValue ?? ""}" placeholder="15" />
+        </div>
+        <div>
+          <label>Load Unit</label>
+          <select id="a_loadu">
+            ${["lb","kg","BW",""].map(x => `<option ${x===a.loadUnit?"selected":""}>${x}</option>`).join("")}
+          </select>
+        </div>
+      </div>
+
+      <div class="hr"></div>
+
+      <div class="fieldrow">
+        <div>
+          <label>Duration (seconds)</label>
+          <input id="a_dur" type="number" min="0" step="1" value="${a.durationSec ?? ""}" placeholder="780 (13 min)" />
+        </div>
+        <div>
+          <label>Distance (meters)</label>
+          <input id="a_dist" type="number" min="0" step="1" value="${a.distanceM ?? ""}" placeholder="800" />
+        </div>
+      </div>
+
+      <div class="fieldrow">
+        <div>
+          <label>Stroke (optional)</label>
+          <input id="a_stroke" placeholder="Breaststroke, Backstroke, Freestyle" value="${escapeHtml(a.stroke || "")}" />
+        </div>
+        <div class="hint" style="padding-top:26px">
+          Leave fields blank if not applicable. This is why the ledger works for strength + swim + mobility.
+        </div>
+      </div>
+    `, [
+      { label:"Cancel", onClick: closeModal },
+      { label: isEdit ? "Save" : "Add", primary:true, onClick: () => {
+          const updated = {
+            name: $("a_name").value.trim() || "Activity",
+            category: $("a_cat").value,
+            pattern: $("a_pat").value,
+            sets: safeNum($("a_sets").value),
+            reps: safeNum($("a_reps").value),
+            loadValue: safeNum($("a_loadv").value),
+            loadUnit: $("a_loadu").value,
+            durationSec: safeNum($("a_dur").value),
+            distanceM: safeNum($("a_dist").value),
+            stroke: $("a_stroke").value.trim(),
+            notes: $("a_notes").value.trim()
+          };
+          // Normalize "BW" load
+          if (updated.loadUnit === "BW" || updated.loadUnit === ""){
+            updated.loadValue = null;
+            if (updated.loadUnit === "BW") updated.loadUnit = "";
+          }
+          onSave(updated);
+        }
+      }
+    ]);
+  }
+
+  // -----------------------
+  // Day Notes
+  // -----------------------
+  function openDayNotesModal(){
+    const day = ensureDay(state.selectedDate);
+    openModal("Day Notes", `
+      <label>Notes for ${escapeHtml(day.date)}</label>
+      <textarea id="dn">${escapeHtml(day.dayNotes || "")}</textarea>
+      <div class="hint" style="margin-top:10px">
+        Use this for recovery, mood, weather, RPE, sleep quality — anything you want correlated later.
+      </div>
+    `, [
+      { label:"Cancel", onClick: closeModal },
+      { label:"Save", primary:true, onClick: () => {
+          day.dayNotes = $("dn").value;
+          saveState(); closeModal(); render();
+          toast("Day notes saved", day.date);
+        }
+      }
+    ]);
+  }
+
+  // -----------------------
+  // Import / Export
+  // -----------------------
+  function openImportModal(){
+    openModal("Import Transcript", `
+      <div class="hint">
+        Paste a transcript like your style. The importer will create <b>one session</b> and parse activities heuristically.
+      </div>
+      <label>Transcript</label>
+      <textarea id="imp" placeholder="1318, Thursday, February 26th, 2026. Eastway Rec Center. 13 minutes, jumping rope. ..."></textarea>
+
+      <div class="hr"></div>
+      <div class="fieldrow">
+        <div>
+          <label>Target Day</label>
+          <input id="imp_day" value="${escapeHtml(state.selectedDate)}" placeholder="YYYY-MM-DD" />
+          <div class="hint" style="margin-top:6px">If your transcript includes a date, it will override this.</div>
+        </div>
+        <div>
+          <label>Optional: Force Session Type</label>
+          <input id="imp_type" placeholder="Leave blank to auto-detect" />
+        </div>
+      </div>
+    `, [
+      { label:"Cancel", onClick: closeModal },
+      { label:"Import", primary:true, onClick: () => {
+          const txt = $("imp").value.trim();
+          if (!txt){ toast("Nothing to import"); return; }
+
+          // temporary set selectedDate to target so parseTranscript fallback uses it
+          const target = $("imp_day").value.trim() || state.selectedDate;
+          ensureDay(target);
+          const prev = state.selectedDate;
+          state.selectedDate = target;
+
+          const parsed = parseTranscript(txt);
+          const day = ensureDay(parsed.date || target);
+
+          const forcedType = $("imp_type").value.trim();
+          if (forcedType) parsed.session.type = forcedType;
+
+          day.sessions.push(parsed.session);
+
+          state.selectedDate = parsed.date || target; // jump to the day where it landed
+          saveState();
+          closeModal();
+          render();
+          toast("Imported session", parsed.session.time || "");
+        }
+      }
+    ]);
+  }
+
+  function openExportModal(){
+    const day = ensureDay(state.selectedDate);
+    const dayTotals = calcDayTotals(day);
+
+    openModal("Export", `
+      <div class="hint">
+        Export options:
+        <ul>
+          <li><b>JSON</b> = full backup (recommended)</li>
+          <li><b>CSV</b> = spreadsheet-friendly activity rows</li>
+        </ul>
+      </div>
+      <div class="hr"></div>
+      <div class="hint">
+        Current day: <span class="pill">${escapeHtml(day.date)}</span>
+        • ${dayTotals.sessionsCount} sessions • ${dayTotals.activitiesCount} activities
+      </div>
+    `, [
+      { label:"Close", onClick: closeModal },
+      { label:"Export Day CSV", onClick: () => exportDayCSV(day) },
+      { label:"Export Full JSON", primary:true, onClick: exportFullJSON }
+    ]);
+  }
+
+  function exportFullJSON(){
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      app: "Athletic Ledger PWA v1",
+      data: state
+    };
+    download(`athletic-ledger-backup-${todayISO()}.json`, JSON.stringify(payload, null, 2), "application/json");
+    toast("Exported", "JSON");
+  }
+
+  function exportDayCSV(day){
+    const rows = [];
+    rows.push([
+      "date","session_time","session_type","location",
+      "activity_name","category","pattern",
+      "sets","reps","load_value","load_unit",
+      "duration_sec","distance_m","stroke","notes"
+    ].join(","));
+
+    for (const s of day.sessions){
+      for (const a of s.activities){
+        rows.push([
+          csv(day.date),
+          csv(s.time || ""),
+          csv(s.type || ""),
+          csv(s.location || ""),
+          csv(a.name || ""),
+          csv(a.category || ""),
+          csv(a.pattern || ""),
+          a.sets ?? "",
+          a.reps ?? "",
+          a.loadValue ?? "",
+          csv(a.loadUnit || ""),
+          a.durationSec ?? "",
+          a.distanceM ?? "",
+          csv(a.stroke || ""),
+          csv(a.notes || "")
+        ].join(","));
+      }
+    }
+    download(`athletic-ledger-${day.date}.csv`, rows.join("\n"), "text/csv");
+    toast("Exported", "CSV");
+  }
+
+  function csv(s){
+    const str = (s ?? "").toString();
+    if (/[",\n]/.test(str)) return `"${str.replaceAll('"','""')}"`;
+    return str;
+  }
+
+  // -----------------------
+  // New Day
+  // -----------------------
+  function openNewDayModal(){
+    const t = todayISO();
+    openModal("New Day", `
+      <div class="hint">Create/select a day ledger. Format: <span class="pill">YYYY-MM-DD</span></div>
+      <label>Date</label>
+      <input id="nd" value="${escapeHtml(t)}" />
+    `, [
+      { label:"Cancel", onClick: closeModal },
+      { label:"Go", primary:true, onClick: () => {
+          const d = $("nd").value.trim();
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(d)){
+            toast("Use YYYY-MM-DD");
+            return;
+          }
+          ensureDay(d);
+          state.selectedDate = d;
+          saveState(); closeModal(); render();
+          toast("Selected day", d);
+        }
+      }
+    ]);
+  }
+
+  // -----------------------
+  // Events
+  // -----------------------
+  $("btnToday").onclick = () => selectDay(todayISO());
+  $("btnNewDay").onclick = openNewDayModal;
+  $("btnImport").onclick = openImportModal;
+  $("btnExport").onclick = openExportModal;
+  $("btnAddSession").onclick = () => openAddSessionModal(state.selectedDate);
+  $("btnDayNotes").onclick = openDayNotesModal;
+  $("btnRecalc").onclick = () => { render(); toast("Recalculated"); };
+  $("btnCollapseAll").onclick = () => {
+    const day = ensureDay(state.selectedDate);
+    const anyOpen = day.sessions.some(s => !s.collapsed);
+    day.sessions.forEach(s => s.collapsed = anyOpen); // if any open → collapse all; else expand all
+    saveState(); render();
+  };
+
+  // -----------------------
+  // Service Worker
+  // -----------------------
+  if ("serviceWorker" in navigator){
+    window.addEventListener("load", async () => {
+      try{
+        const reg = await navigator.serviceWorker.register("./sw.js");
+        $("pillStatus").textContent = "Offline-ready • Installed";
+      }catch(e){
+        $("pillStatus").textContent = "Offline-ready • (SW failed)";
+      }
+    });
+  }
+
+  // Initial render
+  render();
+
+})();
+</script>
+</body>
+</html>
